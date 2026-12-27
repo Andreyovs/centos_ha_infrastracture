@@ -18,7 +18,8 @@ collect_sonar_classes() {
   rm -rf .sonar-classes
   while IFS= read -r d; do
     rel="${d#./}"
-    cp -r "$d" ".sonar-classes/$rel"
+    mkdir -p ".sonar-classes/$(dirname "$rel")"
+    cp -r "$d" ".sonar-classes/$rel" || true
     found=1
   done < <(find . -type d \( -path "*/target/classes" -o -path "*/build/classes" \) -not -path "./.sonar-classes/*" 2>/dev/null)
   if [ "$found" = 1 ]; then

@@ -7,9 +7,9 @@ set -uo pipefail
 cd "$CI_PROJECT_DIR"
 
 if [ -d .sonar-classes ] && [ -n "$(find .sonar-classes -type f -name '*.class' 2>/dev/null | head -1)" ]; then
-  bins=$(find .sonar-classes -mindepth 1 -maxdepth 1 -type d 2>/dev/null | tr '\n' ',')
-  echo "java binaries: ${bins:-.sonar-classes}"
-  sonar-scanner -Dsonar.java.binaries="${bins:-.sonar-classes}"
+  bins=$(find .sonar-classes -type f -name '*.class' 2>/dev/null -exec dirname {} \; | sort -u | tr '\n' ',')
+  echo "java binaries: $bins"
+  sonar-scanner -Dsonar.java.binaries="$bins"
 else
   if find . -path ./.git -prune -o -name '*.java' -print -quit 2>/dev/null | grep -q .; then
     echo "no compiled classes found - excluding **/*.java from analysis"
