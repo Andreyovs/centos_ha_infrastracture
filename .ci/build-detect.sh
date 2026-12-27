@@ -11,6 +11,23 @@ status=0
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# Collect compiled Java classes into .sonar-classes/ so the sonar stage can
+# pass them to the Java analyzer (target/ gets wiped by git checkout).
+collect_sonar_classes() {
+  local found=0
+  rm -rf .sonar-classes
+  while IFS= read -r d; do
+    rel="${d#./}"
+    cp -r "$d" ".sonar-classes/$rel"
+    found=1
+  done < <(find . -type d \( -path "*/target/classes" -o -path "*/build/classes" \) -not -path "./.sonar-classes/*" 2>/dev/null)
+  if [ "$found" = 1 ]; then
+    echo "collected sonar java classes into .sonar-classes/ ($(du -sh .sonar-classes 2>/dev/null | cut -f1))"
+  else
+    rmdir .sonar-classes 2>/dev/null || true
+  fi
+}
+
 # --- detection ---
 [[ -f pom.xml ]] && detected+=("java-maven")
 [[ -f build.gradle || -f build.gradle.kts ]] && detected+=("java-gradle")
@@ -75,6 +92,7 @@ for t in "${detected[@]}"; do
             echo "--- java: mvn compile (soft, for sonar binaries) ---"
             if mvn -q -DskipTests compile 2>/tmp/mvnerr; then
               echo "java: compiled OK"
+              collect_sonar_classes
             else
               echo "java: mvn compile failed (non-blocking):"
               tail -5 /tmp/mvnerr
@@ -86,8 +104,13 @@ for t in "${detected[@]}"; do
         java-gradle)
           if [ -x ./gradlew ]; then
             echo "--- java: ./gradlew compileJava (soft) ---"
-            ./gradlew -q compileJava 2>/tmp/gwerr && echo "java: compiled OK" \
-              || { echo "java: gradle compile failed (non-blocking)"; tail -5 /tmp/gwerr; }
+            if ./gradlew -q compileJava 2>/tmp/gwerr; then
+              echo "java: compiled OK"
+              collect_sonar_classes
+            else
+              echo "java: gradle compile failed (non-blocking)"
+              tail -5 /tmp/gwerr
+            fi
           else
             echo "java: gradle wrapper not found, skipping"
           fi

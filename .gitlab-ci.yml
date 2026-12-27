@@ -14,8 +14,7 @@ build:
     - bash .ci/build-detect.sh
   artifacts:
     paths:
-      - "**/target/classes/"
-      - "**/build/classes/"
+      - ".sonar-classes/"
     expire_in: 1 hour
     when: always
   rules:
