@@ -12,12 +12,18 @@ build:
   image: ci-base:latest
   script:
     - bash .ci/build-detect.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
 
 sonar:
   stage: quality
   image: sonarsource/sonar-scanner-cli:11.1.1.1661_6.2.1
   script:
     - sonar-scanner
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
 
 sync-to-github:
   stage: sync
