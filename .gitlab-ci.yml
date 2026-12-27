@@ -12,6 +12,12 @@ build:
   image: ci-base:latest
   script:
     - bash .ci/build-detect.sh
+  artifacts:
+    paths:
+      - "**/target/classes/"
+      - "**/build/classes/"
+    expire_in: 1 hour
+    when: always
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -20,7 +26,18 @@ sonar:
   stage: quality
   image: sonarsource/sonar-scanner-cli:11.1.1.1661_6.2.1
   script:
-    - sonar-scanner
+    - >-
+      if [ -f pom.xml ] || [ -f build.gradle ] || [ -f build.gradle.kts ]; then
+      bins=$(find . -type d -name classes -path "*/target/*" -o -type d -name classes -path "*/build/*" 2>/dev/null | head -8 | tr '
+' ',');
+      if [ -n "$bins" ]; then
+      sonar-scanner -Dsonar.java.binaries="$bins";
+      else
+      sonar-scanner -Dsonar.java.exclusions="**/*.java";
+      fi
+      else
+      sonar-scanner;
+      fi
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "schedule"

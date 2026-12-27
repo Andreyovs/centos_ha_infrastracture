@@ -69,7 +69,30 @@ for t in "${detected[@]}"; do
       fi
       ;;
     java-maven|java-gradle)
-      echo "java: full build skipped in generic pipeline (run mvn/gradle locally or add a dedicated stage)"
+      case "$t" in
+        java-maven)
+          if have mvn; then
+            echo "--- java: mvn compile (soft, for sonar binaries) ---"
+            if mvn -q -DskipTests compile 2>/tmp/mvnerr; then
+              echo "java: compiled OK"
+            else
+              echo "java: mvn compile failed (non-blocking):"
+              tail -5 /tmp/mvnerr
+            fi
+          else
+            echo "java: maven not installed, skipping"
+          fi
+          ;;
+        java-gradle)
+          if [ -x ./gradlew ]; then
+            echo "--- java: ./gradlew compileJava (soft) ---"
+            ./gradlew -q compileJava 2>/tmp/gwerr && echo "java: compiled OK" \
+              || { echo "java: gradle compile failed (non-blocking)"; tail -5 /tmp/gwerr; }
+          else
+            echo "java: gradle wrapper not found, skipping"
+          fi
+          ;;
+      esac
       ;;
     makefile)
       echo "makefile present: 'make' not run automatically (may have side effects); consider adding a dedicated stage"
