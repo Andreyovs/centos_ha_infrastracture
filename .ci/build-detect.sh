@@ -33,7 +33,7 @@ for t in "${detected[@]}"; do
     python)
       if have python3; then
         echo "--- python: py_compile (syntax) ---"
-        if ! python3 -m compileall -q -f . --exclude 'node_modules|\.git|\.venv|venv' 2>/tmp/pyerr; then
+        if ! python3 -m compileall -q -f -x 'node_modules|\.git|\.venv|venv' . 2>/tmp/pyerr; then
           echo "PYTHON SYNTAX ERRORS:"; cat /tmp/pyerr; status=1
         else
           echo "python: OK"
