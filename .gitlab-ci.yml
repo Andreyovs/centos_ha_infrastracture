@@ -1,0 +1,32 @@
+# Auto-generated (faex2 infra): build -> SonarQube -> sync back to GitHub
+stages:
+  - build
+  - quality
+  - sync
+
+variables:
+  GIT_DEPTH: "0"
+
+build:
+  stage: build
+  image: ci-base:latest
+  script:
+    - bash .ci/build-detect.sh
+
+sonar:
+  stage: quality
+  image: sonarsource/sonar-scanner-cli:11.1.1.1661_6.2.1
+  script:
+    - sonar-scanner
+
+sync-to-github:
+  stage: sync
+  image: ci-base:latest
+  before_script:
+    - git config --global user.name "GitLab CI Mirror"
+    - git config --global user.email "ci@faex2.local"
+  script:
+    - bash .ci/sync-github.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
